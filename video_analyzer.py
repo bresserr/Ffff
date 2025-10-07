@@ -193,12 +193,39 @@ def analyze_video(video_path, use_threaded_reader=False, optimization="none", pa
     print("-------------------------\n")
 
 
-if __name__ == "__main__":
+import argparse
+
+def main():
+    parser = argparse.ArgumentParser(description="Analyze and profile video processing pipelines.")
+    parser.add_argument("--duration", type=int, default=5, help="Duration of the dummy video in seconds.")
+    parser.add_argument("--fps", type=int, default=30, help="FPS of the dummy video.")
+    parser.add_argument("--width", type=int, default=1280, help="Width of the dummy video.")
+    parser.add_argument("--height", type=int, default=720, help="Height of the dummy video.")
+
+    parser.add_argument("--optimization", type=str, default="int8", choices=["none", "fp16", "int8"], help="Simulated model optimization level.")
+    parser.add_argument("--no-threaded-reader", action="store_true", help="Disable the threaded video reader.")
+    parser.add_argument("--no-parallel-pipeline", action="store_true", help="Disable the parallel funscript pipeline.")
+    parser.add_argument("--optimize-funscript", action="store_true", help="Enable simulated funscript optimization.")
+
+    args = parser.parse_args()
+
     DUMMY_VIDEO_FILE = "dummy_video.mp4"
-    generate_dummy_video(DUMMY_VIDEO_FILE)
+    generate_dummy_video(DUMMY_VIDEO_FILE, width=args.width, height=args.height, duration_seconds=args.duration, fps=args.fps)
 
-    print("--- Running analysis with INT8 optimization (Parallel Funscript) ---")
-    analyze_video(DUMMY_VIDEO_FILE, use_threaded_reader=True, optimization="int8", parallelize_pipeline=True, optimize_funscript=False)
+    print(f"\n--- Running analysis with the following configuration ---")
+    print(f"  Model Optimization: {args.optimization}")
+    print(f"  Threaded Reader: {not args.no_threaded_reader}")
+    print(f"  Parallel Pipeline: {not args.no_parallel_pipeline}")
+    print(f"  Optimized Funscript: {args.optimize_funscript}")
+    print("----------------------------------------------------")
 
-    print("\n--- Running analysis with INT8 optimization (Optimized Parallel Funscript) ---")
-    analyze_video(DUMMY_VIDEO_FILE, use_threaded_reader=True, optimization="int8", parallelize_pipeline=True, optimize_funscript=True)
+    analyze_video(
+        DUMMY_VIDEO_FILE,
+        use_threaded_reader=not args.no_threaded_reader,
+        optimization=args.optimization,
+        parallelize_pipeline=not args.no_parallel_pipeline,
+        optimize_funscript=args.optimize_funscript
+    )
+
+if __name__ == "__main__":
+    main()
